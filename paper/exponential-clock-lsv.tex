@@ -1,0 +1,618 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype}
+\usepackage{booktabs,tabularx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{xcolor,framed,xspace,placeins}
+\usepackage{hyperref}
+
+\definecolor{linkcolor}{HTML}{0F4F9E}
+\hypersetup{
+  colorlinks=true, linkcolor=linkcolor, citecolor=linkcolor, urlcolor=linkcolor,
+  pdfauthor={Adrien Portier},
+  pdftitle={Exact calibration of local-stochastic volatility models for every correlation}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+\numberwithin{equation}{section}
+
+% Intervals: [a,b] closed, ]a,b[ open.
+\newcommand{\oointerval}[2]{\mathopen{]}#1,#2\mathclose{[}}
+\newcommand{\cointerval}[2]{\mathopen{[}#1,#2\mathclose{[}}
+\newcommand{\PP}{\mathrm{P}}
+\newcommand{\EE}{\mathrm{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\defeq}{\triangleq}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\us}{\textbf{\color{linkcolor}This paper}\xspace}
+
+\setlength{\emergencystretch}{2em}
+
+\newenvironment{mainresult}
+  {\def\FrameCommand{{\color{black!60}\vrule width 1.2pt}\hspace{9pt}}%
+   \MakeFramed{\advance\hsize-\width\FrameRestore}}
+  {\endMakeFramed}
+
+\title{Exact calibration of local-stochastic volatility models\\for every correlation $\rho\in[-1,1]$}
+\author{Adrien Portier\thanks{Email: \href{mailto:portier.adrien@outlook.com}{portier.adrien@outlook.com}.}\\[2pt]\small Master's student in Actuarial Science, UCLouvain, Belgium}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+In~\cite{Portier2026}, the implicit-resolvent algorithm calibrates local-stochastic volatility models exactly on a grid of call prices and converges to a calibrated model for every correlation satisfying $|\rho|\le0.98$. That threshold is the maximal correlation $c_0=0.9813\dots$ between a Gaussian Brownian increment and a Laplace transition distribution produced by one implicit resolvent step. Here we prove that replacing the deterministic sampling times of each volatility path by independent exponential clocks of mean step $h$ removes this restriction completely. The resulting Brownian increments have the Laplace distribution of the implicit step, so the quantile coupling reaches every $\rho\in[-1,1]$ without any singular scaling factor and without calling normal quantiles. We prove exact matching of the grid calls for every number of paths, tightness and identification of calibrated limits for all $\rho\in[-1,1]$—including the fully correlated boundary cases $\rho=\pm1$—under the same moment and grid-refinement assumptions as in~\cite{Portier2026}. Numerical checks on the EURO STOXX~50 dataset of~\cite{Portier2026} confirm exact call matching through $\rho=-1$ and show that removing the Gaussian quantile evaluations reduces the solver runtime by a factor of $2.3$ to $2.8$. A leverage-error comparison against the synchronized scheme of~\cite{Portier2026} documents the finite-step clock-dispersion tradeoff at moderate correlations.
+\end{abstract}
+
+\noindent\textbf{Keywords.} Local-stochastic volatility, exact calibration, extreme correlation, exponential clock, Laplace increment, implicit resolvent, rough volatility, McKean--Vlasov equation.
+
+\noindent\textbf{MSC 2020.} 91G20; 91G60; 60H10; 65C30; 65M12.
+
+\section{Introduction and main results}\label{sec:intro}
+
+We consider the calibrated local-stochastic volatility (LSV) problem of~\cite{Portier2026},
+\begin{equation}\label{eq:lsv}
+dS_t=\ell(t,S_t)\sqrt{A_t}\,S_t\,dW_t,\qquad S_0=S(0)>0,\qquad \ell(t,s)=\frac{\sigma(t,s)}{\sqrt{V(t,s)}},
+\end{equation}
+where $\sigma$ is Dupire's local volatility, $A_t>0$ is a progressively measurable squared volatility adapted to a filtration $(\mathcal A_t)$ carrying a Brownian motion $B$, $W$ is a Brownian motion with constant correlation $\rho\in[-1,1]$ with $B$, and $V(t,S_t)=\EE[A_t\mid S_t]$.
+
+In the algorithm of~\cite[Section~1.2]{Portier2026}, each of $M$ simulated volatility paths carries a conditional probability distribution $q_j^n$ on a strike grid $0<S_0<\dots<S_K$. At nominal step $n$, the calibration step solves the implicit resolvent equation
+\begin{equation}\label{eq:calstep}
+\bar q_j-\mathrm D_2\big[e\,I_j\,\bar q_j\big]=q_j^n,\qquad e_k\sum_{j=1}^M\pi_j\,I_j\,\bar q_j(k)=C^{n+1}_k-C^n_k\quad(0<k<K),
+\end{equation}
+with $e_0=e_K=0$, weights $\pi_j>0$ summing to $1$, and $I_j=h\,A_n^j$. The operator $(\mathrm{Id}-\mathrm D_2[e\,I_j\,\cdot])^{-1}$ is the transition matrix $\mathcal R_j$ of a continuous-time Markov chain stopped at an independent exponential time $\theta$ of mean $h$. Its jump distribution is therefore asymptotically Laplace, whereas the Brownian increment $\Delta B_j=B^j_{t_{n+1}}-B^j_{t_n}$ sampled at deterministic times $t_n=nh$ is Gaussian. By the Hardy--Littlewood rearrangement inequality, the maximal correlation achievable by any coupling of a Laplace variable and a Gaussian variable is the comonotone correlation
+\[
+c_0\defeq\sqrt2\int_0^{1/2}\log\Big(\frac1{2u}\Big)\,\mathcal N^{-1}(1-u)\,du=0.981344\dots
+\]
+Consequently, the Gaussian copula step in~\cite{Portier2026} requires $|\rho|\le0.98$, and its scaling factor $(1-(\rho/c_0)^2)^{-1/2}$ becomes stiff as $|\rho|$ approaches $c_0$.
+
+As briefly noted in~\cite[Remark~4.1]{Portier2026}, this geometric mismatch disappears if each path $j$ is sampled at its own random clock $\tau_n^j$ whose increments $\theta_n^j$ are independent exponential variables of mean $h$. Each Brownian increment $\Delta B_n^j=B^j_{\tau_{n+1}^j}-B^j_{\tau_n^j}$ then follows the centered Laplace distribution with variance $h$—the exact limiting distribution of the implicit resolvent. This paper develops that remark into a complete proof of exactness, convergence, and constructive existence for every $\rho\in[-1,1]$.
+
+\subsection{The exponential-clock algorithm}
+
+Fix a horizon $T>0$, a time step $h>0$, $N\defeq\lceil T/h\rceil$, and nominal dates $t_n\defeq nh$. Let $F_h$ be the continuous, strictly increasing distribution function of the centered Laplace law with variance $h$ (scale $\sqrt{h/2}$):
+\begin{equation}\label{eq:laplace-cdf}
+F_h(y)\defeq\begin{cases}
+\frac12\exp\bigl(\sqrt{2/h}\,y\bigr), & y<0,\\
+1-\frac12\exp\bigl(-\sqrt{2/h}\,y\bigr), & y\ge0.
+\end{cases}
+\end{equation}
+On each simulated path $j\in\{1,\dots,M\}$, draw independent exponential variables $\theta_0^j,\theta_1^j,\dots$ with mean $h$, independent of the volatility randomness $\zeta^j$ and independent across $j$, and set
+\[
+\tau_0^j\defeq0,\qquad \tau_n^j\defeq\sum_{m=0}^{n-1}\theta_m^j\quad(n\ge1),\qquad \Delta B_n^j\defeq B^j_{\tau_{n+1}^j}-B^j_{\tau_n^j}.
+\]
+The volatility level $A_n^j=I_j/h$ used on path $j$ at step $n$ must be $\mathcal A_{\tau_n^j}^j$-measurable (known at the physical date $\tau_n^j$). We extend $A_t^j\defeq1$ for $t\notin[0,T]$ and allow either of the following two choices:
+\begin{enumerate}
+\item[\textup{(V1)}] \emph{Trailing average:} $\displaystyle A_n^j\defeq\frac1h\int_{\tau_n^j-h}^{\tau_n^j}A_t^j\,dt$ for $n\ge1$, and $A_0^j\defeq1$.
+\item[\textup{(V2)}] \emph{Conditional forward average:} $\displaystyle A_n^j\defeq\frac1h\int_0^h\EE\bigl[A_{\tau_n^j+u}^j\mid\mathcal A_{\tau_n^j}^j\bigr]\,du$ for $n\ge0$, when an explicit formula is available (for example, in the Heston model, even when $A_0=0$).
+\end{enumerate}
+In choice~(V1), $A_n^j$ is averaged over an interval of exact length $h$, avoiding any division by a small clock length $\theta_{n-1}^j$. Note that when $A_t>0$ for almost every $t\in[0,T]$, both choices produce strictly positive finite variables almost surely.
+
+\begin{mainresult}
+\noindent\textbf{Exponential-clock algorithm.} Fix $\rho\in[-1,1]$ and let $s_\rho\defeq1$ if $\rho\ge0$ and $s_\rho\defeq-1$ if $\rho<0$. Start from $q_j^0=m^0$ (the grid distribution of $S(0)$) for every path $j$. At nominal step $n$ (from $t_n$ to $t_{n+1}$):
+\begin{enumerate}
+\item[\textbf{1.}] \textbf{Calibration.} Solve~\eqref{eq:calstep} with $I_j=h\,A_n^j$ to obtain $e\ge0$ (with $e_0=e_K=0$) and $\bar q_j=q_j^n\mathcal R_j$, where $\mathcal R_j=(\mathrm{Id}-\operatorname{diag}(e\,I_j)\,\mathrm D_2)^{-1}$.
+\item[\textbf{2.}] \textbf{Laplace noise coupling.} Reveal the clock increment $\theta_n^j$ and the path increment $\Delta B_n^j=B^j_{\tau_{n+1}^j}-B^j_{\tau_n^j}$. Set $U_n^j\defeq F_h(s_\rho\,\Delta B_n^j)\in\oointerval01$, and define $q_j^*\defeq q_j^n\mathcal R_j^*$ by
+\begin{equation}\label{eq:exp-noisestep}
+\sum_{l\le k}\mathcal R_j^*(i,l)\defeq|\rho|\,\mathbf 1_{\{U_n^j\le F_{i,k}\}}+(1-|\rho|)\,F_{i,k}\qquad(0\le k\le K),
+\end{equation}
+where $F_{i,k}\defeq\sum_{l\le k}\mathcal R_j(i,l)$ is the cumulative transition probability of step~1.
+\item[\textbf{3.}] \textbf{Correction.} Let $\mathcal T$ be the common increasing transport matrix from $\sum_{j=1}^M\pi_jq_j^*$ to $m^{n+1}$, and set $q_j^{n+1}\defeq q_j^*\,\mathcal T$.
+\end{enumerate}
+\end{mainresult}
+
+Step~2 has a direct probabilistic interpretation. Let $\Lambda\sim\mathrm{Bernoulli}(|\rho|)$ and $\tilde U\sim\mathrm{Unif}(0,1)$ be independent of everything else, and set
+\begin{equation}\label{eq:W-level}
+W_n^j\defeq\Lambda\,U_n^j+(1-\Lambda)\,\tilde U.
+\end{equation}
+Then $W_n^j$ is uniformly distributed on $\oointerval01$ and independent of the past up to step $n$. Given $U_n^j$, the law of the quantile of level $W_n^j$ of $\mathcal R_j(i,\cdot)$ is precisely $\mathcal R_j^*(i,\cdot)$. When $|\rho|=1$, $\Lambda=1$ almost surely and $\mathcal R_j^*(i,\cdot)$ is simply a point mass at the quantile of level $U_n^j$. In contrast to~\cite{Portier2026}, no evaluation of $\mathcal N$ or $\mathcal N^{-1}$ is needed, and no factor diverges as $|\rho|\to1$.
+
+\subsection{Setting and main theorems}
+
+We keep the exact volatility, market, and grid hypotheses of~\cite[Section~4.1]{Portier2026}. The randomness of the volatility is a random variable $\zeta$ in a Polish space with a right-continuous, complete filtration $(\mathcal A_t)$ generated by functionals of $\zeta$. The squared volatility $A$ is progressively measurable, $A_t>0$ for almost every $t\in[0,T]$, $\EE\big[\int_0^TA_t\,dt\big]<+\infty$, and $B$ is a Brownian motion for $(\mathcal A_t)$. The market calls $C^n_k$ come from the implicit Dupire scheme with a local volatility $\sigma$ satisfying $\Lambda_0^{-1}\le\sigma\le\Lambda_0$ and $|s\,\partial_s\sigma|,|s^2\,\partial_s^2\sigma|\le\Lambda_0$, continuous in $t$ (along with $\partial_s\sigma$) outside finitely many dates. We set $a(t,s)\defeq\sigma^2(t,s)s^2$ and $\mathsf a_n\defeq a(t_{n+1},\cdot)$ (with $\mathsf a_n=0$ at the two end strikes), and denote by $m^n$ the market grid masses and $p_n=m^n/w$ their densities, where $w_k=\frac12(h_{k-1}+h_k)$ and $h_k=S_{k+1}-S_k$. Along the refinement sequence, $S_0\to0$, $S_K\to+\infty$, $\Delta\defeq\max_k h_k/S_k\to0$, the ratios $h_k/h_{k-1}$ remain in a compact subset of $\oointerval0{+\infty}$, and $S(0)$ is an interior strike.
+
+A \emph{calibrated model} with correlation $\rho\in[-1,1]$ is defined exactly as in~\cite[Definition~4.1]{Portier2026}: a pair $(\zeta,S)$ with $S$ positive and continuous, $S_0=S(0)$, and a Borel function $V>0$ with $V(t,S_t)=\EE[A_t\mid S_t]$ for almost every $t\in[0,T]$, such that with $\mathcal F_t\defeq\mathcal A_t\vee\sigma(S_s,s\le t)$:
+\begin{enumerate}
+\item[\textup{(i)}] $\EE[\Psi\mid\mathcal F_t]=\EE[\Psi\mid\mathcal A_t]$ for every bounded measurable function $\Psi$ of $\zeta$;
+\item[\textup{(ii)}] $S$ is a martingale for $(\mathcal F_t)$, orthogonal to every bounded $(\mathcal A_t)$-martingale orthogonal to $B$, with
+\[
+d\langle S\rangle_t=\sigma^2(t,S_t)\,S_t^2\,\frac{A_t}{V(t,S_t)}\,dt,\qquad d\langle S,B\rangle_t=\rho\,\sigma(t,S_t)\,S_t\sqrt{\frac{A_t}{V(t,S_t)}}\,dt.
+\]
+\end{enumerate}
+
+\begin{mainresult}
+\begin{theorem}[Exact calls for all $\rho\in{[-1,1]}$]\label{thm:exact-all}
+Suppose that the call prices are strictly free of arbitrage on the grid ($S(0)$ is an interior strike, $C^{n+1}_k>C^n_k$, and $m^{n+1}_k>0$ at all interior strikes) and let $\rho\in[-1,1]$. For every number of paths $M\ge1$, all positive volatility inputs $I_j>0$, all weights $\pi_j>0$ summing to $1$, all realizations of the exponential clocks, and every time step $h>0$, step~1 of the exponential-clock algorithm has exactly one solution, all distributions $q_j^n$ are nonnegative probability vectors, and
+\[
+\sum_{j=1}^M\pi_j\,q_j^n=m^n\qquad\text{exactly, for every }n.
+\]
+In particular, all the calls of the grid have their market prices.
+\end{theorem}
+\end{mainresult}
+
+Write $\varpi\defeq\max_{1\le j\le M}\pi_j$ (so $\varpi=1/M$ for equal weights) and $V^M(t,\cdot)\defeq V_{\lfloor t/h\rfloor}$, where $V_n=\sum_j\pi_jA_n^j\bar q_j/m^{n+1}$.
+
+\begin{mainresult}
+\begin{theorem}[Convergence and existence for all $\rho\in{[-1,1]}$]\label{thm:conv-all}
+Let $\rho\in[-1,1]$, let the paths $(\zeta^j,\tau^j)$ be independent copies with deterministic weights $\pi_j$, and assume $A_n^j$ is defined by~\textup{(V1)} or~\textup{(V2)}. Suppose that
+\[
+\varpi\,h^{-3/2}\longrightarrow0,\qquad h\longrightarrow0,\qquad \Delta\,h^{-1/2}\longrightarrow0.
+\]
+\begin{enumerate}
+\item[\textup{(i)}] The distributions of $V^M$ are tight for convergence in measure on compact subsets of $\oointerval0T\times\oointerval0{+\infty}$. For every limit in distribution $V$, almost every realization of $V$ is the conditional variance function of a calibrated model with correlation $\rho$. In particular, a calibrated model exists for every $\rho\in[-1,1]$.
+\item[\textup{(ii)}] If the law of the calibrated model is unique, then $V^M\to V$ in probability, and the prices computed from the conditional distributions of the algorithm converge in probability to those of the calibrated model for every bounded payoff that is almost surely continuous at $S$ for the uniform norm.
+\end{enumerate}
+\end{theorem}
+\end{mainresult}
+
+\begin{corollary}[The boundary case $\rho=\pm1$]\label{cor:rho-one}
+Under the assumptions of Theorem~\textup{\ref{thm:conv-all}}, if $\rho=\pm1$, every limit $(\zeta,S,V)$ satisfies $V(t,S_t)=\EE[A_t\mid S_t]$ for almost every $t$ and solves the calibrated stochastic differential equation with zero idiosyncratic noise,
+\[
+dS_t=\pm\,\sigma(t,S_t)\,S_t\sqrt{\frac{A_t}{V(t,S_t)}}\,dB_t,\qquad S_0=S(0).
+\]
+In particular, Theorem~\textup{\ref{thm:conv-all}} applies to Heston (with or without Feller's condition), SABR, multi-factor Bergomi, and rough Bergomi volatilities for every $\rho\in[-1,1]$.
+\end{corollary}
+
+The proof of Corollary~\ref{cor:rho-one} is immediate: for $\rho=\pm1$, the continuous local martingale $M_t\defeq S_t-S(0)\mp\int_0^t\sigma(u,S_u)S_u\sqrt{A_u/V(u,S_u)}\,dB_u$ has quadratic variation $\langle M\rangle_t=0$ by property~(ii), hence vanishes identically. For Heston, SABR, Bergomi, and rough Bergomi, the integrability $\EE[\int_0^TA_t\,dt]<+\infty$ and positivity $A_t>0$ a.e.\ hold as in~\cite[Corollary~1.3]{Portier2026}.
+
+Table~\ref{tab:unlocked} updates~\cite[Table~1]{Portier2026}, separating what was already proved in the literature, what Paper~1~\cite{Portier2026} established up to $|\rho|\le0.98$, and what the exponential-clock construction unlocks here.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Coverage by volatility model: literature, Paper~1~\cite{Portier2026} ($|\rho|\le0.98$), and what this paper unlocks ($\rho\in[-1,1]$). A capped volatility is a smooth function of the factors or of a rough process taking values between two positive constants. Cited existence theorems hold for $|\rho|<1$ (excluding $\rho=\pm1$); ``open'' means we know of no proof. Uniqueness and error-bound columns summarize the status from~\cite[Table~1]{Portier2026} and are unchanged by this paper.}\label{tab:unlocked}
+\medskip
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\begin{tabular}{@{}L{22mm}L{34mm}L{36mm}L{34mm}L{22mm}@{}}
+\toprule
+Volatility & Existence of a calibrated model & Exact calls and calibrated limits & Uniqueness & Leverage error bound\\
+\midrule
+Heston & \us ($\rho\in[-1,1]$). Paper~1: $|\rho|\le0.98$. Literature ($|\rho|<1$): Dufetelle~\cite{Dufetelle2026,Dufetelle2026c} (Feller); Liu~\cite{Liu2026}, Dufetelle~\cite{Dufetelle2026d} (no Feller). & \us ($\rho\in[-1,1]$; \textbf{unlocked:} $|\rho|\in\mathopen{]}0.98,1]$). Paper~1: $|\rho|\le0.98$. & Open & Open\\
+\addlinespace
+SABR, 1-factor Bergomi & \us ($\rho\in[-1,1]$). Paper~1: $|\rho|\le0.98$. Literature ($|\rho|<1$): Dufetelle~\cite{Dufetelle2026,Dufetelle2026c}, Liu~\cite{Liu2026}. & \us ($\rho\in[-1,1]$; \textbf{unlocked:} $|\rho|\in\mathopen{]}0.98,1]$). Paper~1: $|\rho|\le0.98$. & Open & Open\\
+\addlinespace
+Multi-factor Bergomi & \us ($\rho\in[-1,1]$). Paper~1: $|\rho|\le0.98$. Literature ($|\rho|<1$): Liu~\cite{Liu2026}. & \us ($\rho\in[-1,1]$; \textbf{unlocked:} $|\rho|\in\mathopen{]}0.98,1]$). Paper~1: $|\rho|\le0.98$. & Open & Open\\
+\addlinespace
+Rough Bergomi & \us ($\rho\in[-1,1]$). Paper~1: $|\rho|\le0.98$. Literature ($|\rho|<1$): Liu~\cite{Liu2026}. & \us ($\rho\in[-1,1]$; \textbf{unlocked:} $|\rho|\in\mathopen{]}0.98,1]$). Paper~1: $|\rho|\le0.98$. & Open & Open\\
+\addlinespace
+Capped, 1 factor & \us ($\rho\in[-1,1]$). Paper~1: $|\rho|\le0.98$. Literature ($|\rho|<1$): Dufetelle~\cite{Dufetelle2026}, Rubtsov~\cite{Rubtsov2026a}, Friz--Reisinger~\cite{FrizReisinger2026}. & \us ($\rho\in[-1,1]$; \textbf{unlocked:} $|\rho|\in\mathopen{]}0.98,1]$). Paper~1: $|\rho|\le0.98$. Friz--Reisinger~\cite{FrizReisinger2026}: lattice, $|\rho|<1$. & Known spot: Rubtsov~\cite{Rubtsov2026a} (ratio $\le\frac{27}4$); Paper~1 (flat at $t=0$). Random spot: Rubtsov~\cite{Rubtsov2026b}. & Paper~1 for $\rho=0$, regular start and model.\\
+\addlinespace
+Capped, several factors & \us ($\rho\in[-1,1]$). Paper~1: $|\rho|\le0.98$. & \us ($\rho\in[-1,1]$; \textbf{unlocked:} $|\rho|\in\mathopen{]}0.98,1]$). Paper~1: $|\rho|\le0.98$. & Each factor capped: Paper~1 with~\cite{Rubtsov2026b} (regular start or flat at $t=0$). & Paper~1, as above.\\
+\addlinespace
+Capped, rough & \us ($\rho\in[-1,1]$). Paper~1: $|\rho|\le0.98$. & \us ($\rho\in[-1,1]$; \textbf{unlocked:} $|\rho|\in\mathopen{]}0.98,1]$). Paper~1: $|\rho|\le0.98$. & Open & Paper~1, as above.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Relation to the compactness estimate]\label{rem:compact-reuse}
+The compactness theorem~\cite[Theorem~3.1]{Portier2026} applies to \emph{any} abstract calibrated scheme satisfying properties~(S), (C), (P), (N) and assumptions~(H1)--(H4). Replacing the Gaussian copula by~\eqref{eq:exp-noisestep} preserves the exact resolvent structure of step~1, the exact conditional mean of step~2, and the exact marginal correction of step~3. Thus~\cite[Theorem~3.1]{Portier2026} is reused verbatim; what requires new proofs are the estimates comparing the random clocks $\tau_n^j$ with the nominal dates $t_n$, the volatility approximation under random clocks, the Laplace covariance estimate, the non-anticipation check, and the orthogonality to $(\mathcal A_t)$-martingales orthogonal to $B$.
+\end{remark}
+
+\section{Exactness and estimates for the exponential clocks}\label{sec:clocks}
+
+\subsection{Proof of Theorem~\ref{thm:exact-all}}
+
+Let $\mathcal H_n$ be the $\sigma$-field generated by the stopped paths $(\zeta^j_u)_{u\le\tau_n^j}$ and the elapsed clock increments $(\theta_0^j,\dots,\theta_{n-1}^j)$ for all $j\in\{1,\dots,M\}$, and let $\mathcal H\defeq\sigma(\zeta^j,\tau^j:1\le j\le M)$. We argue by induction on $n$, assuming that each $q_j^n$ is an $\mathcal H_n$-measurable probability vector with $\sum_j\pi_jq_j^n=m^n$. This holds for $n=0$.
+
+\emph{Calibration.} Step~1 is identical to~\cite[Section~2.2]{Portier2026}. By~\cite[Proposition~2.1]{Portier2026}, there exists a unique solution $(e,(\bar q_j))$ with $e\ge0$, $e_0=e_K=0$, and $\bar q_j\ge0$, and every $\bar q_j$ is an $\mathcal H_n$-measurable probability vector with $\sum_j\pi_j\bar q_j=m^{n+1}$.
+
+\emph{Laplace noise coupling.} Because $\theta_n^j$ is an exponential variable of mean $h$ independent of $\mathcal A_{\tau_n^j}^j$ and of $\tau_n^j$, the strong Markov property of Brownian motion implies that, given $\mathcal H_n$, the increment $\Delta B_n^j=B^j_{\tau_{n+1}^j}-B^j_{\tau_n^j}$ has the symmetric Laplace law with variance $h$ (density $(2h)^{-1/2}e^{-\sqrt{2/h}|y|}$). Indeed, conditioning on $\theta_n^j=t$, $\Delta B_n^j\sim\mathcal N(0,t)$, and integrating the Gaussian characteristic function $e^{-t\xi^2/2}$ against $h^{-1}e^{-t/h}\,dt$ gives $(1+h\xi^2/2)^{-1}$. Consequently, $U_n^j=F_h(s_\rho\Delta B_n^j)$ is uniform on $\oointerval01$ and independent of $\mathcal H_n$.
+
+For each $(i,j)$, $k\mapsto F_{i,k}$ is nondecreasing with $F_{i,K}=1$, and $U_n^j\in\oointerval01$. Thus the right-hand side of~\eqref{eq:exp-noisestep} is nondecreasing in $k$ and equals $1$ at $k=K$. Hence $\mathcal R_j^*$ is a stochastic matrix (including for $|\rho|=1$), and $q_j^*=q_j^n\mathcal R_j^*$ is a probability vector. Moreover, since $\PP(U_n^j\le F_{i,k}\mid\mathcal H_n)=F_{i,k}$,
+\begin{equation}\label{eq:exp-identity}
+\EE\bigl[\mathcal R_j^*\mid\mathcal H_n\bigr]=\mathcal R_j\qquad\text{exactly, for every }\rho\in[-1,1].
+\end{equation}
+
+\emph{Correction.} The increasing transport matrix $\mathcal T$ from $\sum_j\pi_jq_j^*$ to $m^{n+1}$ is stochastic, so each $q_j^{n+1}=q_j^*\mathcal T$ is an $\mathcal H_{n+1}$-measurable probability vector and $\sum_j\pi_jq_j^{n+1}=m^{n+1}$. Summing the second-difference relation $m_k^n=(\mathrm D_2C^n)_k+\mathbf 1_{\{k=0\}}$ twice gives the exact call prices at all grid strikes.\qed
+
+\subsection{Clock concentration and occupation bounds}
+
+The next lemma collects all facts needed to compare random clocks $\tau_n^j$ with nominal dates $t_n=nh$.
+
+\begin{lemma}\label{lem:clocks}
+For each path $j$, the following hold for all $h>0$:
+\begin{enumerate}
+\item[\textup{(i)}] $\displaystyle\EE\Bigl[\max_{0\le n\le N}|\tau_n^j-t_n|^2\Bigr]\le4h(T+h)$.
+\item[\textup{(ii)}] For every nonnegative measurable function $g:\R\to\cointerval0{+\infty}$,
+\begin{equation}\label{eq:poisson-occ}
+\sum_{n=1}^{N-1}\mathrm{P}\bigl(t<\tau_n^j\le t+h\bigr)\le1\qquad\text{for all }t\in\R.
+\end{equation}
+\item[\textup{(iii)}] $\displaystyle\max_{0\le n\le N}\bigl|B^j_{\tau_n^j}-B^j_{t_n}\bigr|\longrightarrow0$ in probability as $h\to0$, and $\displaystyle\EE\bigl[|B^j_{\tau_n^j}-B^j_{t_n}|^2\bigr]\le\sqrt{h(T+h)}$.
+\item[\textup{(iv)}] For every bounded càdlàg $(\mathcal A_t)$-martingale $\mathsf N$, let $\mathcal D_{\mathsf N}\subset[0,T]$ be the at most countable set of fixed discontinuity times where $\EE[\Delta[\mathsf N]_t]>0$. Then $\EE\bigl[|\mathsf N_{\tau_{\lfloor t/h\rfloor}^j}^j-\mathsf N_t^j|^2\bigr]\to0$ for every $t\in[0,T]\setminus\mathcal D_{\mathsf N}$, and
+\[
+h\sum_{n=0}^{N-1}\EE\bigl[|\mathsf N_{\tau_n^j}^j-\mathsf N_{t_n}^j|^2\bigr]\longrightarrow0\qquad\text{as }h\to0.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\textup{(i)} The process $n\mapsto\tau_n^j-t_n=\sum_{m=0}^{n-1}(\theta_m^j-h)$ is a centered martingale with variance $\mathrm{Var}(\tau_n^j)=nh^2\le h(T+h)$ for $n\le N$. Doob's $L^2$ maximal inequality gives~(i).
+
+\textup{(ii)} Let $(K_t)_{t\ge0}$ be the Poisson counting process of rate $1/h$ with arrival times $(\tau_n^j)_{n\ge1}$, setting $K_t\defeq0$ for $t<0$. Then $\{\tau_n^j\in\mathopen{]}t,t+h\mathclose{]}\}$ summed over all $n\ge1$ has expectation $\EE[K_{t+h}-K_t]\le1$ (with equality for $t\ge0$). Dropping terms $n\ge N$ yields~\eqref{eq:poisson-occ}.
+
+\textup{(iii)} Since $\tau^j$ is independent of $B^j$, conditioning on $\tau_n^j$ gives $\EE[|B^j_{\tau_n^j}-B^j_{t_n}|^2]=\EE[|\tau_n^j-t_n|]\le\sqrt{ht_n}\le\sqrt{h(T+h)}$. For the uniform convergence, fix $\eps,\eta>0$. Choose $\delta>0$ so that $\PP(\sup_{|u-v|\le\delta,\,u,v\le T+1}|B_u-B_v|>\eps)<\eta$. By~(i) and Chebyshev's inequality, for $h<\frac12$, $\PP(\max_{n\le N}|\tau_n^j-t_n|>\delta\wedge\frac12)\le4h(T+h)/(\delta\wedge\frac12)^2\to0$.
+
+\textup{(iv)} Because $\tau^j$ is independent of $\mathsf N$, conditioning on $\tau_n^j=u$ and using the quadratic variation identity for bounded martingales gives
+\[
+\EE\bigl[(\mathsf N_{\tau_n^j}^j-\mathsf N_s^j)^2\bigr]=\EE\bigl[[\mathsf N]_{(\tau_n^j)\vee s}-[\mathsf N]_{(\tau_n^j)\wedge s}\bigr]
+\]
+for any deterministic $s\in[0,T]$. The function $\phi(u)\defeq\EE[[\mathsf N]_u]$ is nondecreasing and bounded by $\|\mathsf N\|_\infty^2$, so its discontinuity set $\mathcal D_{\mathsf N}$ is at most countable. If $t\in[0,T]\setminus\mathcal D_{\mathsf N}$ and $n=\lfloor t/h\rfloor$, then $\tau_n^j\to t$ in probability by~(i); boundedness and continuity of $\phi$ at $t$ yield $\EE[|\phi(\tau_n^j\vee t)-\phi(\tau_n^j\wedge t)|]\to0$. For the sum, note that for $s\in[t_n,t_{n+1}[$, $\tau_n^j\to s$ in probability for every $s\in[0,T]$, so the same argument with dominated convergence gives $\int_0^T\EE[|\phi(\tau_{\lfloor s/h\rfloor}^j\vee s)-\phi(\tau_{\lfloor s/h\rfloor}^j\wedge s)|]\,ds\to0$. Similarly $\int_0^T\EE[|\mathsf N_{t_{\lfloor s/h\rfloor}}-\mathsf N_s|^2]\,ds\to0$, and the triangle inequality completes the proof.
+\end{proof}
+
+\section{Volatility approximation, compactness, and tightness}\label{sec:compact}
+
+We adopt the particle representation of~\cite[Section~4.3]{Portier2026}. Given $\mathcal H$, choose an index $j$ with probability $\pi_j$, set $X_0=S(0)$, and move $X_n$ to $X^*_{n+1}$ by step~2 and to $X_{n+1}$ by step~3. Let $\mathcal F_n\defeq\mathcal H_n\vee\sigma(j,X_0,X^*_1,X_1,\dots,X^*_n,X_n)$, set $A_n\defeq A_n^j$, and let $\bar X_{n+1}$ be drawn from $\mathcal R_j(X_n,\cdot)$ conditionally on $\mathcal H,j,X_0,\dots,X_n$. Since $U_n^j$ is independent of $\mathcal F_n$,~\eqref{eq:exp-identity} gives:
+\begin{equation}\label{eq:same-law}
+\text{given }\mathcal F_n,\text{ both }\bar X_{n+1}\text{ and }X^*_{n+1}\text{ have the distribution }\mathcal R_j(X_n,\cdot),
+\end{equation}
+and hence the discrete Dynkin identity holds verbatim:
+\begin{equation}\label{eq:dynkin}
+\EE\bigl[f(X^*_{n+1})-f(X_n)\mid\mathcal F_n\bigr]=\frac h2\,\EE\Bigl[\Gamma_n\,(\mathsf a_n\,\partial\partial f)(X^*_{n+1})\,\Big|\,\mathcal F_n\Bigr],\qquad\Gamma_n\defeq\frac{A_n}{V_n(X^*_{n+1})}.
+\end{equation}
+
+\begin{lemma}[Volatility under random clocks]\label{lem:vol-clocks}
+Under either choice~\textup{(V1)} or~\textup{(V2)} (with $A_t\defeq1$ for $t\notin[0,T]$), the variables $A_n=A_n^j$ satisfy~\textup{(H1)} and~\textup{(H2)} of~\cite{Portier2026}, and
+\begin{equation}\label{eq:A-L1}
+\sum_{n=0}^{N-1}\int_{t_n}^{t_{n+1}}\EE\bigl[|A_n^j-A_t^j|\bigr]\,dt\longrightarrow0\qquad\text{as }h\to0.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Because $j$ is drawn independently of $\mathcal H$ and all paths have the same law, it suffices to prove the bounds for a single copy $(A,\tau)$.
+
+\emph{Uniform occupation bound.} Let $g:\cointerval0{+\infty}\to\cointerval0{+\infty}$ be convex with $g(1)=0$. For choice~(V1), Jensen's inequality on $[\tau_n-h,\tau_n]$ and Fubini's theorem yield
+\[
+h\sum_{n=1}^{N-1}\EE[g(A_n)]\le\int_{-\infty}^{+\infty}\EE[g(A_t)]\sum_{n=1}^{N-1}\PP(t<\tau_n\le t+h)\,dt\le\int_0^T\EE[g(A_t)]\,dt,
+\]
+using~\eqref{eq:poisson-occ} and $g(A_t)=g(1)=0$ outside $[0,T]$. The same bound holds up to a factor of $2$ for choice~(V2): applying Jensen's inequality first to the conditional expectation given $\mathcal A_{\tau_n}$ and then to the average over $u\in[0,h]$, we split off the $n=0$ term $h\EE[g(A_0)]\le\int_0^h\EE[g(A_t)]\,dt$ and use $\sum_{n=1}^{N-1}\PP(t-h\le\tau_n<t)\le1$ for $n\ge1$ (since $\PP(\tau_n\in[t-h,t[)$ is summed over the arrivals of the rate-$1/h$ Poisson process). In both cases, for every convex $g\ge0$ with $g(1)=0$,
+\begin{equation}\label{eq:A-occ-general}
+h\sum_{n=0}^{N-1}\EE[g(A_n)]\le2\int_0^T\EE[g(A_t)]\,dt.
+\end{equation}
+In particular, with $g(x)=x\mathbf 1_{\{x>R\}}$ for $R>1$ (so $g(1)=0$), we obtain
+\[
+h\sum_{n=0}^{N-1}\EE\bigl[A_n\mathbf 1_{\{A_n>R\}}\bigr]\le2\int_0^T\EE\bigl[A_t\mathbf 1_{\{A_t>R\}}\bigr]\,dt\longrightarrow0\qquad\text{as }R\to+\infty.
+\]
+For the lower tail, take $R>2$. For any nonnegative random variable $X$ and any $\sigma$-field $\mathcal G$, Markov's inequality gives $\PP(\EE[X\mid\mathcal G]<R^{-1})\le2\,\PP(X\le2R^{-1})$. Applying this to the uniform average defining $A_n$ (and first to the conditional expectation in~(V2)) and using the same occupation bound yields
+\[
+h\sum_{n=0}^{N-1}\PP(A_n<R^{-1})\le4\int_0^T\PP(A_t\le2R^{-1})\,dt\longrightarrow0\qquad\text{as }R\to+\infty,
+\]
+since $\mathbf 1_{\{A_t\le2R^{-1}\}}=0$ outside $[0,T]$ and $A_t>0$ for almost every $t\in[0,T]$. This proves~(H1).
+
+\emph{Approximation in $L^1$.} Fix $\eps>0$. Define the truncated trailing average $A^{\delta,R}_t\defeq\bigl(\frac1\delta\int_{t-\delta}^tA_s\,ds\bigr)\wedge R$, and multiply $A^{\delta,R}-1$ by a continuous cutoff $\chi_\eta\in[0,1]$ equal to $1$ on $[\eta,T-\eta]$ and $0$ outside $[0,T]$. Setting $\widetilde A_t\defeq1+\chi_\eta(t)(A^{\delta,R}_t-1)$, we obtain a process bounded by $\max(R,1)$ with continuous paths on $\R$, equal to $1$ outside $[0,T]$, such that (for suitable $\delta,\eta>0$ and $R>1$)
+\[
+\int_0^T\EE\bigl[|A_t-\widetilde A_t|\bigr]\,dt<\eps.
+\]
+Define $\widetilde A_n$ from $\widetilde A$ by the same formula~(V1) or~(V2) as $A_n$. Since $A_t-\widetilde A_t=0$ outside $[0,T]$, applying~\eqref{eq:A-occ-general} to $g(x)=|x|$ (with the convention $\widetilde A_0=1$ in~(V1)) gives
+\[
+h\sum_{n=0}^{N-1}\EE\bigl[|A_n-\widetilde A_n|\bigr]\le2\int_0^T\EE\bigl[|A_t-\widetilde A_t|\bigr]\,dt<2\eps.
+\]
+Now compare $\widetilde A_n$ with $\widetilde A_{\tau_n}$. In choice~(V1), $|\widetilde A_n-\widetilde A_{\tau_n}|\le\sup_{s\in[\tau_n-h,\tau_n]}|\widetilde A_s-\widetilde A_{\tau_n}|$. In choice~(V2), since $\widetilde A_{\tau_n}$ is $\mathcal A_{\tau_n}$-measurable, Jensen's inequality gives
+\[
+\EE\bigl[|\widetilde A_n-\widetilde A_{\tau_n}|\bigr]\le\frac1h\int_0^h\EE\bigl[|\widetilde A_{\tau_n+u}-\widetilde A_{\tau_n}|\bigr]\,du\le\EE\Bigl[\sup_{u\in[0,h]}|\widetilde A_{\tau_n+u}-\widetilde A_{\tau_n}|\Bigr].
+\]
+Since $\widetilde A$ is bounded, continuous on $\R$, and constant outside $[0,T]$, it is uniformly continuous on $\R$ almost surely, so $\max_{0\le n<N}\EE[|\widetilde A_n-\widetilde A_{\tau_n}|]\to0$ as $h\to0$ by dominated convergence.
+
+To prove~\eqref{eq:A-L1}, write for $t\in[t_n,t_{n+1}[$:
+\[
+|A_n-A_t|\le|A_n-\widetilde A_n|+|\widetilde A_n-\widetilde A_{\tau_n}|+|\widetilde A_{\tau_n}-\widetilde A_t|+|\widetilde A_t-A_t|.
+\]
+Integrating over $t\in[t_n,t_{n+1}[$, summing over $n<N$, and taking expectations, the first and fourth terms are bounded by $2\eps$ and $\eps$ respectively, the second vanishes as $h\to0$, and the third vanishes as $h\to0$ because $\max_n|\tau_n-t_n|\to0$ in probability by Lemma~\ref{lem:clocks}(i) and $\widetilde A$ is bounded and uniformly continuous. Letting $\eps\to0$ gives~\eqref{eq:A-L1}.
+
+To prove~(H2), fix $\delta>0$ and $0\le ih\le\delta$. Splitting $|A_{n+i}-A_n|$ through $\widetilde A_{n+i},\widetilde A_{\tau_{n+i}},\widetilde A_{\tau_n},\widetilde A_n$ gives
+\[
+\limsup_{h\to0}\max_{0\le ih\le\delta}h\sum_{n=0}^{N-1-i}\EE[|A_{n+i}-A_n|]\le4\eps+T\,\EE\Bigl[\sup_{|u-v|\le\delta}|\widetilde A_u-\widetilde A_v|\Bigr],
+\]
+since $|\tau_{n+i}-\tau_n|\le\delta+|\tau_{n+i}-t_{n+i}|+|\tau_n-t_n|$. Letting $\delta\to0$ and then $\eps\to0$ yields~(H2).
+\end{proof}
+
+\begin{lemma}[Calibration, noise, correction, and tightness]\label{lem:verify-all}
+Under the assumptions of Theorem~\textup{\ref{thm:conv-all}}, the exponential-clock scheme satisfies~\textup{(S)}, \textup{(C)}, \textup{(P)}, \textup{(N)} and~\textup{(H1)}--\textup{(H4)} of~\cite{Portier2026}. In addition,
+\begin{equation}\label{eq:corr-all}
+\EE\bigl[|X^*_{n+1}-X_n|^2\mid\mathcal H_n\bigr]\le C\,h,\qquad\sum_{n=0}^{N-1}\EE\bigl[|X_{n+1}-X^*_{n+1}|\bigr]\le C\,(\varpi\,h^{-3/2})^{1/2},
+\end{equation}
+and the processes $X_{\lfloor\cdot/h\rfloor}$ are tight in $D([0,T];\oointerval0{+\infty})$ with continuous limits. Moreover, for every $\kappa>0$, with $\mathsf J_n\defeq\{|\log(X^*_{n+1}/X_n)|>\kappa\}$, we have $\sum_n\PP(\mathsf J_n)\to0$ and $\sum_n\EE[|X^*_{n+1}-X_n|^2\mathbf 1_{\mathsf J_n}\mathbf 1_{\{X_n\in\mathcal K\}}]\to0$ for every compact $\mathcal K\subset\oointerval0{+\infty}$.
+\end{lemma}
+\begin{proof}
+Properties~(S), (C), (P), and~(N) follow from~\eqref{eq:calstep}, Theorem~\ref{thm:exact-all}, and~\eqref{eq:exp-identity} exactly as in~\cite[Lemma~4.3]{Portier2026}. Assumptions~(H1) and~(H2) are Lemma~\ref{lem:vol-clocks}, and~(H3) is~\cite[Lemma~4.2]{Portier2026} (which depends only on the market densities $p_n$).
+
+For~(H4) and~\eqref{eq:corr-all}, note that for $Y=\varphi(A_k)$ with $k\le n$ and $0\le\varphi\le1$, the noise term is $N=\sum_j\pi_j\phi_jN_j$, where $\phi_j=\varphi(A_k^j)\in[0,1]$ is $\mathcal H_n$-measurable and $N_j(s)=F_j^*(s)-\bar F_j(s)$ is the difference of the cumulative distribution functions of $q_j^*$ and $\bar q_j$. Given $\mathcal H_n$, the variables $N_j(s)$ are independent across $j$ (because the increments $(\theta_n^j,\Delta B_n^j)$ are independent across $j$ given $\mathcal H_n$), centered by~\eqref{eq:exp-identity}, and take values in $[-1,1]$. Moreover, for any realization of $X^*_{n+1}$, writing $N_j(s)=\PP(X^*_{n+1}\le s\mid\mathcal H_n,U_n^j,j)-\PP(X^*_{n+1}\le s\mid\mathcal H_n,j)$, Jensen's inequality gives
+\[
+\begin{split}
+\EE\bigl[N_j(s)^2\mid\mathcal H_n\bigr]&\le\EE\bigl[|\mathbf 1_{\{X^*_{n+1}\le s\}}-\mathbf 1_{\{X_n\le s\}}|^2\mid\mathcal H_n,j\bigr]\\
+&=\PP\bigl(X_n\le s<X^*_{n+1}\text{ or }X^*_{n+1}\le s<X_n\mid\mathcal H_n,j\bigr).
+\end{split}
+\]
+Multiplying by $\pi_j^2$, summing over $j$ using $\pi_j\le\varpi$, and taking expectations yields $\EE[N(s)^2]\le\varpi\,g(s)$, where $g(s)\defeq\PP(X_n\le s<X^*_{n+1}\text{ or }X^*_{n+1}\le s<X_n)$. (This is sharper by a factor of $2$ than~\cite[(4.7)]{Portier2026} and holds equally at $|\rho|=1$.) Applying~\eqref{eq:dynkin} with $f(s)=(s-X_n)^2$ gives $\EE[|X^*_{n+1}-X_n|^2\mid\mathcal H_n]=h\int\mathsf a_n\,p_{n+1}\,ds\le Ch$. Hence $\sum_n\EE[\|N\|^2]\le C\varpi h^{-1/2}$ and, exactly as in~\cite[Lemma~4.3]{Portier2026}, the transport error satisfies $|D(s)|\le|\sum_j\pi_jN_j(s)|$, yielding $\sum_n\EE[\|D\|_{L^1}]\le C(\varpi h^{-3/2})^{1/2}$. This verifies~(H4) and~\eqref{eq:corr-all}.
+
+Finally, the proof of tightness of $X_{\lfloor\cdot/h\rfloor}$ and the large-jump estimates in~\cite[Lemma~4.4]{Portier2026} use only~\eqref{eq:dynkin}, \eqref{eq:corr-all}, (C), (P), and the uniform integrability of $\Gamma_n$ from~\cite[Theorem~3.1(i)]{Portier2026}; it therefore applies verbatim.
+\end{proof}
+
+\section{Exact covariance, identification, and proof of Theorem~\ref{thm:conv-all}}\label{sec:limit}
+
+\subsection{Exact covariance for all $\rho\in[-1,1]$}
+
+Define the past-smoothed leverage $\tau(V_\eps^M)$ exactly as in~\cite[Section~4.5]{Portier2026}, with $\tau(v)\defeq v/(1+v)$, and set $\mathsf w(t,s)\defeq\min\{(V_\eps^M)^{-1/2}(t,s),L\}$.
+
+\begin{lemma}[Exact covariance]\label{lem:cov-all}
+Let $\rho\in[-1,1]$ and $f\in C_c^2(\oointerval0{+\infty})$. Then
+\[
+\begin{split}
+\lim_{L\to+\infty}\ \limsup_{\eps\to0}\ \limsup_{h\to0}\ \sum_{n=0}^{N-1}\EE\bigg[\Big|&\EE\bigl[(f(X_{n+1})-f(X_n))\,\Delta B_n^j\mid\mathcal F_n\bigr]\\
+&-\rho\,h\,f'(X_n)\bigl(\mathsf a_n(X_n)A_n\bigr)^{1/2}\mathsf w(t_n,X_n)\Big|\bigg]=0.
+\end{split}
+\]
+\end{lemma}
+\begin{proof}
+Since $\EE[(\Delta B_n^j)^2]=h$, Cauchy--Schwarz and~\eqref{eq:corr-all} give
+\[
+\sum_{n=0}^{N-1}\EE\bigl[|f(X_{n+1})-f(X^*_{n+1})|\,|\Delta B_n^j|\bigr]\le C\sum_{n=0}^{N-1}\EE\bigl[|X_{n+1}-X^*_{n+1}|\bigr]^{1/2}h^{1/2}\le C(\varpi\,h^{-3/2})^{1/4}\longrightarrow0,
+\]
+so we may replace $X_{n+1}$ by $X^*_{n+1}$. Fix $n$, a compact neighborhood $\mathcal K$ of $\operatorname{supp}(f)$, and $X_n=x\in\mathcal K$, writing $\EE_x$ for conditional expectation given $\mathcal F_n$.
+
+\emph{Comonotone Laplace coupling.} Let $\Xi'\defeq\beta_\theta$ be a Brownian motion stopped at an independent exponential time $\theta$ of mean $h$, so $\Xi'$ has the Laplace distribution $F_h$ with variance $h$. As in~\cite[Lemma~4.6]{Portier2026}, couple the Markov chain $Y$ of generator $\frac12(A_n/V_n)\mathsf a_n\,\partial\partial$ started at $x$ with $\beta$ via a time change $\mathsf c_t$ so that
+\[
+\EE_x\bigl[|\mathsf n_\theta-\Xi'|^2\bigr]=\EE_x\bigl[|\mathsf c_\theta-\theta|\bigr]\le C\,\Delta\sqrt h\,\Bigl(\frac{\EE_x[V_n(Y_\theta)]}{A_n}\Bigr)^{1/2},
+\]
+where $Y_\theta$ has the law $\mathcal R_j(x,\cdot)$ and $\mathsf n_\theta=\beta_{\mathsf c_\theta}$. Now realize $X^*_{n+1}$ using the uniform level $W_n^j=\Lambda U_n^j+(1-\Lambda)\tilde U$ of~\eqref{eq:W-level}: take $X^*_{n+1}$ to be the quantile of level $W_n^j$ of $\mathcal R_j(x,\cdot)$, and define
+\[
+\Xi\defeq F_h^{-1}(W_n^j).
+\]
+Since $W_n^j\sim\mathrm{Unif}(0,1)$ is independent of $\mathcal F_n$, $(X^*_{n+1}-x,\Xi)$ is the \emph{increasing (comonotone) coupling} of $\mathcal R_j(x,\cdot)-x$ and $F_h$. Because the increasing coupling minimizes the mean square distance among all couplings of two one-dimensional distributions, for every $\mathcal F_n$-measurable $\bar s\ge0$,
+\begin{equation}\label{eq:dn-all}
+\begin{split}
+\EE_x\bigl[|X^*_{n+1}-x-\bar s\,\Xi|^2\bigr]&\le\mathsf d_n\defeq\EE_x\bigl[|Y_\theta-x-\bar s\,\Xi'|^2\bigr]\\
+&\le2h\,\EE_x\bigl[|\Sigma(X^*_{n+1})-\bar s|^2\bigr]+C\,\bar s^2\,\Delta\sqrt h\,\Bigl(\frac{\EE_x[V_n(X^*_{n+1})]}{A_n}\Bigr)^{1/2},
+\end{split}
+\end{equation}
+where $\Sigma^2\defeq(A_n/V_n)\mathsf a_n$. Crucially,~\eqref{eq:dn-all} holds uniformly for all $\rho\in[-1,1]$, with no factor depending on $1-|\rho|$.
+
+\emph{Exact covariance of $\Xi$ and $\Delta B_n^j$.} On the event $\{\Lambda=1\}$ (probability $|\rho|$), we have $W_n^j=U_n^j=F_h(s_\rho\Delta B_n^j)$, so $\Xi=s_\rho\Delta B_n^j$. On $\{\Lambda=0\}$ (probability $1-|\rho|$), $W_n^j=\tilde U$ is independent of $\Delta B_n^j$, so $\EE_x[\Xi\,\Delta B_n^j\mid\Lambda=0]=0$. Therefore,
+\begin{equation}\label{eq:exact-cov}
+\EE_x\bigl[\Xi\,\Delta B_n^j\bigr]=|\rho|\,s_\rho\,\EE_x\bigl[(\Delta B_n^j)^2\bigr]=\rho\,h\qquad\text{exactly, for every }\rho\in[-1,1].
+\end{equation}
+
+\emph{Conclusion.} Choose $\bar s\defeq(\mathsf a_n(x)A_n)^{1/2}\mathsf w(t_n,x)$. Using $\Delta h^{-1/2}\to0$, Lemma~\ref{lem:verify-all}, the uniform integrability of $A_n$ from Lemma~\ref{lem:vol-clocks}, and~\cite[Lemma~4.5(i)]{Portier2026} (whose proof uses only~\eqref{eq:same-law}, (P), (H1), (H3), and tightness of $V^M$), the sum $\sum_n\EE[\mathsf d_n\mathbf 1_{\{X_n\in\mathcal K\}}]$ vanishes in the iterated limit $h\to0$, $\eps\to0$, $L\to+\infty$, exactly as in~\cite[Lemma~4.6]{Portier2026}. By~\eqref{eq:exact-cov},
+\[
+\EE_x\bigl[(f(X^*_{n+1})-f(x))\,\Delta B_n^j\bigr]=f'(x)\Bigl(\rho\,h\,\bar s+\EE_x\bigl[(X^*_{n+1}-x-\bar s\,\Xi)\,\Delta B_n^j\bigr]\Bigr)+\mathsf r_n,
+\]
+where $\mathsf r_n$ is the linearization error of $f$. Cauchy--Schwarz with $\EE_x[(\Delta B_n^j)^2]=h$ bounds the remainder term by $C(\sum_n\EE[\mathsf d_n\mathbf 1_{\{X_n\in\mathcal K\}}])^{1/2}\to0$. The linearization error satisfies $|\mathsf r_n|\le C|X^*_{n+1}-x|\min\{1,|X^*_{n+1}-x|\}\,|\Delta B_n^j|$, so
+\[
+\sum_{n=0}^{N-1}\EE[|\mathsf r_n|]\le C\Bigl(\sum_{n=0}^{N-1}\EE\bigl[|X^*_{n+1}-X_n|^2(\kappa^2+\mathbf 1_{\mathsf J_n})\mathbf 1_{\{X_n\in\mathcal K\}}\bigr]\Bigr)^{1/2}\Bigl(\sum_{n=0}^{N-1}h\Bigr)^{1/2},
+\]
+which tends to $0$ as $h\to0$ and then $\kappa\to0$ by~\eqref{eq:corr-all} and Lemma~\ref{lem:verify-all}. For $X_n\notin\mathcal K$, $f(X_n)=0$ and $f(X^*_{n+1})\ne0$ implies $\mathsf J_n$ for small enough $\kappa$, whose contribution vanishes similarly.
+\end{proof}
+
+\subsection{Non-anticipation, orthogonality, and proof of Theorem~\ref{thm:conv-all}}
+
+Recall the decoupling inequality~\cite[(4.10)]{Portier2026}: if variables $\xi_{j,n}$ are $\mathcal H_{n+1}$-measurable, centered, and independent across $j$ given $\mathcal H_n$, then
+\begin{equation}\label{eq:lln}
+\EE\bigg[\Big|\sum_{j=1}^M\pi_j\sum_n\xi_{j,n}\Big|^2\bigg]=\sum_{j,n}\pi_j^2\,\EE[\xi_{j,n}^2]\le\varpi\sum_j\pi_j\sum_n\EE[\xi_{j,n}^2].
+\end{equation}
+
+\begin{lemma}[Non-anticipation and orthogonality on random clocks]\label{lem:nonantic-orth}
+Let $(\zeta^j,X_{\lfloor\cdot/h\rfloor},V^M,\mathsf H_M)$ converge in distribution along a subsequence to $(\zeta,S,V,\mathsf H)$, where $\mathsf H_M\in[-1,1]$ is $\mathcal H$-measurable, and let $\mathsf G$ be a bounded continuous function of $(V^M,\mathsf H_M)$.
+\begin{enumerate}
+\item[\textup{(i)}] \emph{Non-anticipation.} For every $t\in[0,T]$, every bounded measurable $\Psi(\zeta)$, every bounded $\mathcal A_t$-measurable $\Psi_t(\zeta)$, and every finite product $\Upsilon$ of bounded continuous functions of the price at dates in $[0,t]$,
+\[
+\EE\bigl[\mathsf G\,(\Psi(\zeta)-\EE[\Psi(\zeta)\mid\mathcal A_t])\,\Psi_t(\zeta)\,\Upsilon(S)\bigr]=0.
+\]
+\item[\textup{(ii)}] \emph{Orthogonality.} For every bounded $(\mathcal A_t)$-martingale $\mathsf N$ orthogonal to $B$ and every $f\in C_c^2(\oointerval0{+\infty})$, setting $\mathsf N_n\defeq\mathsf N_{\tau_n^j}(\zeta^j)$, we have $\EE\bigl[f(X^*_{n+1})(\mathsf N_{n+1}-\mathsf N_n)\mid\mathcal F_n\bigr]=0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\textup{(i)} Fix first $s\in\cointerval0t$ and let $\Upsilon$ depend only on dates $s_1,\dots,s_r\le s$. Set $n_s\defeq\lfloor s/h\rfloor$ and define the event $E_j^h\defeq\{\tau_{n_s}^j\le t\}$. Write $\tilde\Psi(\zeta^j)\defeq\Psi(\zeta^j)-\EE[\Psi(\zeta^j)\mid\mathcal A_t^j]$ and set
+\[
+\xi_j\defeq\mathbf 1_{E_j^h}\,\tilde\Psi(\zeta^j)\,\Psi_t(\zeta^j)\,\EE[\Upsilon(X)\mid\mathcal H,j].
+\]
+Note that $\EE[\Upsilon(X)\mid\mathcal H,j]$ depends only on the transitions $\mathcal R_j^*,\mathcal T$ up to step $n_s-1$, hence is $\mathcal H_{n_s}$-measurable. For any distinct pair $j\ne l$, let $\mathcal G_{t,j,l}$ be the $\sigma$-field generated by $\mathcal A_t^j$, $\mathcal A_t^l$, all clock sequences $(\tau^1,\dots,\tau^M)$, and all other stopped paths $(\zeta^k_u)_{u\le\tau_{n_s}^k}$ for $k\notin\{j,l\}$. On the $\mathcal G_{t,j,l}$-measurable event $E_j^h\cap E_l^h$, the $\sigma$-field $\mathcal H_{n_s}$ is contained in $\mathcal G_{t,j,l}$, so both $\EE[\Upsilon(X)\mid\mathcal H,j]$ and $\EE[\Upsilon(X)\mid\mathcal H,l]$ agree with $\mathcal G_{t,j,l}$-measurable variables. Since $(\zeta^j,\tau^j)$ and $(\zeta^l,\tau^l)$ are independent of each other and of the remaining paths, $\EE[\tilde\Psi(\zeta^j)\tilde\Psi(\zeta^l)\mid\mathcal G_{t,j,l}]=0$. Consequently $\EE[\xi_j\xi_l]=0$ for all $j\ne l$, and therefore
+\[
+\Big|\EE\Bigl[\mathsf G\sum_{j=1}^M\pi_j\xi_j\Bigr]\Big|\le\|\mathsf G\|_\infty\Bigl(\sum_{j=1}^M\pi_j^2\,\EE[\xi_j^2]\Bigr)^{1/2}\le C\,\sqrt\varpi\longrightarrow0.
+\]
+On the other hand, $\PP((E_j^h)^c)=\PP(\tau_{n_s}^j>t)\le hs/(t-s)^2\to0$ by Lemma~\ref{lem:clocks}(i), so removing the indicators $\mathbf 1_{E_j^h}$ changes the expectation by at most $C\PP((E_j^h)^c)\to0$. Passing to the limit $h\to0$ yields the identity for all dates $s_1,\dots,s_r\le s$. Letting $s\uparrow t$ and using the continuity of $S$ (Lemma~\ref{lem:verify-all}) extends it to $s_1,\dots,s_r\le t$.
+
+\textup{(ii)} Fix $n$ and condition on $\mathcal F_n$ and on the clock increment $\theta_n^j=u>0$. Since $\theta_n^j$ is independent of $\zeta^j$, the process $\widetilde B_v\defeq B^j_{\tau_n^j+v}-B^j_{\tau_n^j}$ ($v\in[0,u]$) is a standard Brownian motion on the shifted filtration $\widetilde{\mathcal A}_v\defeq\mathcal A^j_{\tau_n^j+v}$, and $\widetilde{\mathsf N}_v\defeq\mathsf N_{\tau_n^j+v}(\zeta^j)$ is a bounded $\widetilde{\mathcal A}$-martingale orthogonal to $\widetilde B$. By~\eqref{eq:exp-noisestep}, $\EE[f(X^*_{n+1})\mid\mathcal F_n,\zeta^j,\theta_n^j=u]$ is a bounded measurable function $\phi(u,\widetilde B_u)$ of the single Brownian increment $\widetilde B_u$. By the Brownian martingale representation theorem, $\phi(u,\widetilde B_u)=\EE[\phi(u,\widetilde B_u)]+\int_0^u H_v\,d\widetilde B_v$ for an adapted process $H$ with $\EE[\int_0^uH_v^2\,dv]<\infty$. Since $\widetilde{\mathsf N}$ is orthogonal to $\widetilde B$,
+\[
+\EE\bigl[\phi(u,\widetilde B_u)\,(\widetilde{\mathsf N}_u-\widetilde{\mathsf N}_0)\mid\mathcal F_n,\theta_n^j=u\bigr]=0.
+\]
+Integrating over the exponential distribution of $\theta_n^j$ proves~(ii).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conv-all}]
+By Lemma~\ref{lem:verify-all} and~\cite[Theorem~3.1]{Portier2026}, the distributions of $V^M$ are tight in measure on compact subsets of $\oointerval0T\times\oointerval0{+\infty}$, their limits satisfy $0<V<+\infty$ almost everywhere, and $\Gamma_n$ is uniformly integrable for $h\sum_n\otimes\PP$. Extract a subsequence along which $(\zeta^j,X_{\lfloor\cdot/h\rfloor},V^M,\mathsf H_M)$ converges in distribution to $(\zeta,S,V,\mathsf H)$, and let $\mathsf G$ be a bounded continuous function of $(V^M,\mathsf H_M)$.
+
+\emph{Law of $\zeta$, calibration, and non-anticipation.} By the law of large numbers, $\zeta$ retains its distribution given $(V,\mathsf H)$. By~\eqref{eq:A-L1}, the proof of~\cite[Lemma~4.5(ii)--(iii)]{Portier2026} carries over unchanged and yields $V(t,S_t)=\EE[A_t\mid S_t,V,\mathsf H]$ for almost every $t\in[0,T]$ (as well as the fact that $S_t$ has the Dupire density $p(t,\cdot)$ given $(V,\mathsf H)$). Condition~(i) of the calibrated model is Lemma~\ref{lem:nonantic-orth}(i).
+
+\emph{Martingale problem and orthogonality.} Let $f\in C_c^2(\oointerval0{+\infty})$, and let $\mathsf N$ be either $1$ or a bounded $(\mathcal A_t)$-martingale orthogonal to $B$. Set $\mathsf N_n\defeq\mathsf N_{\tau_n^j}(\zeta^j)$ and
+\[
+\mathsf m_{n+1}\defeq f(X^*_{n+1})\,\mathsf N_{n+1}-f(X_n)\,\mathsf N_n-\frac h2\,\mathsf N_n\,\EE\bigl[\Gamma_n\,(\mathsf a_n\,\partial\partial f)(X^*_{n+1})\mid\mathcal F_n\bigr].
+\]
+By~\eqref{eq:dynkin} and Lemma~\ref{lem:nonantic-orth}(ii), $\EE[\mathsf m_{n+1}\mid\mathcal F_n]=0$. Moreover, since $\mathsf N$ is bounded,
+\[
+\sum_{n=0}^{N-1}\EE[\mathsf m_{n+1}^2]\le C\sum_{n=0}^{N-1}\EE\bigl[(f(X^*_{n+1})-f(X_n))^2+(\mathsf N_{n+1}-\mathsf N_n)^2\bigr]\le C\bigl(1+\EE[(\mathsf N_{\tau_N^j}-\mathsf N_0)^2]\bigr)\le C.
+\]
+Take $0\le s<s'<t\le T$ such that $s',t\notin\mathcal D_{\mathsf N}$ (the countable set of Lemma~\ref{lem:clocks}(iv)), let $\Psi_s$ be bounded and $\mathcal A_s$-measurable, and let $\Upsilon$ be a product of bounded continuous functions of the price at dates in $[0,s]$. Set $n_{s'}\defeq\lfloor s'/h\rfloor$, $n_t\defeq\lfloor t/h\rfloor$, and $F_j^h\defeq\{\tau_{n_{s'}}^j\ge s\}$. For $n\ge n_{s'}$, on $F_j^h$ we have $\tau_n^j\ge s$, so $\mathbf 1_{F_j^h}\Psi_s(\zeta^j)$ is $\mathcal H_n$-measurable. Hence the variables
+\[
+\xi_{j,n}\defeq\mathbf 1_{F_j^h}\,\Psi_s(\zeta^j)\,\EE[\Upsilon(X)\,\mathsf m_{n+1}\mid\mathcal H,j]\qquad(n_{s'}\le n<n_t)
+\]
+are $\mathcal H_{n+1}$-measurable, centered, and independent across $j$ given $\mathcal H_n$. By~\eqref{eq:lln},
+\[
+\EE\Bigl[\mathsf G\sum_{j=1}^M\pi_j\sum_{n=n_{s'}}^{n_t-1}\xi_{j,n}\Bigr]\longrightarrow0.
+\]
+Removing $\mathbf 1_{F_j^h}$ after telescoping changes the expectation by at most $C\,\PP(\tau_{n_{s'}}^j<s)$, which is bounded by $4Chs'/(s'-s)^2\to0$ for $h<(s'-s)/2$ by Lemma~\ref{lem:clocks}(i). Replacing $f(X_{n+1})$ by $f(X^*_{n+1})$ incurs a vanishing error by~\eqref{eq:corr-all}. By Lemma~\ref{lem:clocks}(iv), $\mathsf N_{n_{s'}}\to\mathsf N_{s'}$ and $\mathsf N_{n_t}\to\mathsf N_t$ in $L^2(\PP)$, and $\mathsf N_{\lfloor\cdot/h\rfloor}\to\mathsf N$ in $L^2(dt\otimes\PP)$. Together with~\eqref{eq:A-L1} and~\cite[Lemma~4.5(ii)]{Portier2026}, passing to the limit $h\to0$ gives
+\[
+\EE\Bigl[\mathsf G\,\Psi_s\,\Upsilon(S)\Bigl(f(S_t)\mathsf N_t-f(S_{s'})\mathsf N_{s'}-\int_{s'}^t\mathsf N_u\,\frac{A_u}{2V(u,S_u)}\,a(u,S_u)\,f''(S_u)\,du\Bigr)\Bigr]=0.
+\]
+Letting $s'\downarrow s$ along $[0,T]\setminus\mathcal D_{\mathsf N}$ and using right-continuity of $\mathsf N$ and continuity of $S$ yields the same identity with $s$ in place of $s'$, and by right-continuity again for all $0\le s<t\le T$. With $\mathsf N=1$ and the moment bounds of~\cite[Lemma~4.2]{Portier2026}, this gives that $S$ is a martingale with bracket $d\langle S\rangle_t=a(t,S_t)(A_t/V(t,S_t))\,dt$; with general $\mathsf N$, it gives orthogonality to every bounded $(\mathcal A_t)$-martingale orthogonal to $B$.
+
+\emph{Covariance with $B$.} Let $g\in C_c^3(\R)$ and set $B_n\defeq B^j_{\tau_n^j}$. Expanding $f(X^*_{n+1})g(B_{n+1})-f(X_n)g(B_n)$ and conditioning on $\mathcal F_n$:
+\begin{itemize}
+\item the term $g(B_n)(f(X^*_{n+1})-f(X_n))$ yields $\frac h2g(B_n)\EE[\Gamma_n(\mathsf a_n\partial\partial f)(X^*_{n+1})\mid\mathcal F_n]$ by~\eqref{eq:dynkin};
+\item since $\Delta B_n^j$ is centered Laplace with $\EE[(\Delta B_n^j)^2]=h$ and $\EE[|\Delta B_n^j|^3]=\frac3{\sqrt2}h^{3/2}$, the term $f(X_n)(g(B_{n+1})-g(B_n))$ yields $\frac h2f(X_n)g''(B_n)$ up to an error $O(h^{3/2})$ per step, hence $O(\sqrt h)$ in total;
+\item the remainder in $(f(X^*_{n+1})-f(X_n))(g(B_{n+1})-g(B_n)-g'(B_n)\Delta B_n^j)$ is bounded in absolute value by $\frac12\|g''\|_\infty|f(X^*_{n+1})-f(X_n)|(\Delta B_n^j)^2$; since $\EE[(\Delta B_n^j)^4]=6h^2$, Cauchy--Schwarz over $n$ and $\omega$ bounds its summed expectation by
+\[
+C\Bigl(\sum_{n=0}^{N-1}\EE\bigl[(f(X^*_{n+1})-f(X_n))^2\bigr]\Bigr)^{1/2}(6Nh^2)^{1/2}\le C\sqrt h\longrightarrow0;
+\]
+\item by Lemma~\ref{lem:cov-all}, the cross term $g'(B_n)\EE[(f(X^*_{n+1})-f(X_n))\Delta B_n^j\mid\mathcal F_n]$ can be replaced by $\rho\,h\,g'(B_n)f'(X_n)(\mathsf a_n(X_n)A_n)^{1/2}\mathsf w(t_n,X_n)$.
+\end{itemize}
+The variance of the martingale residual is bounded by $C$ after summing over $n$, so~\eqref{eq:lln} applies with the same shifted event $F_j^h=\{\tau_{n_{s'}}^j\ge s\}$. By Lemma~\ref{lem:clocks}(iii), $\max_{n\le N}|B_n-B^j_{t_n}|\to0$ in probability, so $g(B_n)$ and $g'(B_n)$ pass directly to $g(B_t)$ and $g'(B_t)$ in the limit. Letting $h\to0$, then $\eps\to0$, and then $L\to+\infty$ (using $\EE[A_t/V(t,S_t)]=1$ for dominated convergence) yields
+\[
+d\langle f(S),B\rangle_t=\rho\,f'(S_t)\bigl(a(t,S_t)\,A_t/V(t,S_t)\bigr)^{1/2}\,dt.
+\]
+Localization gives property~(ii) of the calibrated model for every $\rho\in[-1,1]$.
+
+\emph{Conclusion.} Taking $\mathsf H_M=0$ establishes~(i). Part~(ii) follows from uniqueness and the convergence of bounded continuous functionals exactly as in~\cite[Section~4.7]{Portier2026}.
+\end{proof}
+
+\section{Numerical verification}\label{sec:numerics}
+
+We verify the exponential-clock algorithm with the accompanying script \texttt{check\_exp\_clock.py}, built directly on the code and market data of~\cite{Portier2026} (single thread, Python/NumPy/SciPy, no normal quantile calls).
+
+\paragraph{One-step realized correlation.} On a fine log-strike grid ($401$ strikes on $x=\log S\in[-0.35,0.35]$) with constant volatility $\sigma=0.2$ and step $h=0.02$, we draw $M=2\times10^5$ exponential times $\theta\sim\mathrm{Exp}(1/h)$ and Laplace increments $\Delta B=\sqrt\theta\,Z$, and apply~\eqref{eq:exp-noisestep}. Table~\ref{tab:corr} compares the target correlation $\rho$ with the realized correlation across the entire interval $[-1,1]$. Unlike the Gaussian-copula scheme of~\cite{Portier2026} (which caps at $c_0=0.9813$), the realized correlation tracks $\rho$ linearly all the way to $\rho=\pm1$, with a uniform spatial discretization error of roughly $0.28\,\%$ at $\sigma=0.2$, $h=0.02$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{One-step realized correlation of the exponential-clock coupling ($\sigma=0.2$, $h=0.02$, $401$ log-strikes, $M=2\times10^5$).}\label{tab:corr}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Target $\rho$ & $-1.000$ & $-0.995$ & $-0.990$ & $-0.980$ & $-0.950$ & $-0.900$\\
+Realized & $-0.99715$ & $-0.99216$ & $-0.98718$ & $-0.97721$ & $-0.94729$ & $-0.89743$\\
+Abs.\ error & $0.00285$ & $0.00284$ & $0.00282$ & $0.00279$ & $0.00271$ & $0.00257$\\
+\midrule
+Target $\rho$ & $-0.700$ & $0.000$ & $0.900$ & $1.000$ & &\\
+Realized & $-0.69800$ & $0.00000$ & $0.89745$ & $0.99716$ & &\\
+Abs.\ error & $0.00200$ & $0.00000$ & $0.00255$ & $0.00284$ & &\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{EURO STOXX~50 calibration and timing comparison.} Table~\ref{tab:sx5e} tests the full multi-step exponential-clock algorithm on the EURO STOXX~50 option panel of March~1, 2010 from~\cite{Portier2026} ($8$ expiries, $105$ quotes, $52$ time steps, $81$ strikes, $M=200$ Heston paths with $\kappa=2.0230$, $\vartheta=0.0964$, $\nu=1.3275$, $A_0=0.1052$, and choice~(V2) for $I_j$). The calls match the target grid to machine precision for every $\rho$, including $\rho=-1$, with zero negative masses and a nearly constant iteration count. The observed RMS clock deviation at maturity ($\max_n(\EE[(\tau_n^j-t_n)^2])^{1/2}=0.3162$\,yr) matches the expected scaling $(\sum_n h_n^2)^{1/2}$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Full EURO STOXX~50 calibration with the exponential-clock algorithm through $\rho=-1$ (Heston, $8$ expiries, $52$ steps, $81$ strikes, $M=200$).}\label{tab:sx5e}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$\rho$ & Solver time (s) & Max call error ($S(0)=1$) & Min mass & Iterations/step\\
+\midrule
+$-0.8176$ & $4.12$ & $1.4\times10^{-15}$ & $0.0$ & $17.9$\\
+$-0.9800$ & $4.07$ & $1.6\times10^{-15}$ & $0.0$ & $18.1$\\
+$-0.9900$ & $4.30$ & $1.2\times10^{-15}$ & $0.0$ & $18.0$\\
+$-1.0000$ & $4.33$ & $1.6\times10^{-15}$ & $0.0$ & $18.2$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To compare runtimes directly under the protocol of~\cite[Section~8.2]{Portier2026} (one thread, median of three runs after warm-up, same market target and $M=200$ paths), Table~\ref{tab:sx5e-compare} reports Paper~1's Gaussian-copula algorithm, Paper~1's splitting fast version (exact for $|\rho|<1$), and the exponential-clock algorithm across Heston ($\rho=-0.8176$), one-factor Bergomi ($\rho=-0.7$), and rough Bergomi ($\rho=-0.7$, $H=0.1$, $\eta=1.9$). Because~\eqref{eq:exp-noisestep} replaces the normal quantile evaluations $\mathcal N$ and $\mathcal N^{-1}$ by a single comparison $U_n^j\le F_{i,k}$, the exponential-clock algorithm is $2.3$ to $2.8$ times faster than the Gaussian-copula algorithm on these inputs, while keeping the same $0.308$\,bp raw implied-volatility fit and $1.4\times10^{-15}$ target call residual.
+
+\begin{table}[htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Apples-to-apples EURO STOXX~50 benchmark (median of $3$ runs, $1$ thread, $M=200$, $105$ quotes).}\label{tab:sx5e-compare}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Model & Method & \shortstack{Factor +\\solver (s)} & \shortstack{Solver\\(s)} & \shortstack{Max call\\error} & \shortstack{Raw IV\\RMS} & \shortstack{It./\\step}\\
+\midrule
+Heston & P1 \texttt{algorithm} & $9.70$ & $9.69$ & $1.1\times10^{-15}$ & $0.308$\,bp & $16.9$\\
+Heston & P1 \texttt{fast version} & $\mathbf{2.75}$ & $\mathbf{2.74}$ & $1.2\times10^{-15}$ & $0.308$\,bp & $2.0$\\
+Heston & P2 \texttt{exp-clock} & $3.49$ & $3.48$ & $1.4\times10^{-15}$ & $0.308$\,bp & $17.9$\\
+\addlinespace[2pt]
+Bergomi-1F & P1 \texttt{algorithm} & $9.27$ & $9.26$ & $1.3\times10^{-15}$ & $0.308$\,bp & $10.6$\\
+Bergomi-1F & P1 \texttt{fast version} & $\mathbf{2.73}$ & $\mathbf{2.72}$ & $1.4\times10^{-15}$ & $0.308$\,bp & $2.0$\\
+Bergomi-1F & P2 \texttt{exp-clock} & $3.39$ & $3.38$ & $1.4\times10^{-15}$ & $0.308$\,bp & $16.9$\\
+\addlinespace[2pt]
+Rough Bergomi & P1 \texttt{algorithm} & $9.89$ & $9.88$ & $1.3\times10^{-15}$ & $0.308$\,bp & $17.8$\\
+Rough Bergomi & P1 \texttt{fast version} & $\mathbf{2.74}$ & $\mathbf{2.72}$ & $1.6\times10^{-15}$ & $0.308$\,bp & $2.0$\\
+Rough Bergomi & P2 \texttt{exp-clock} & $4.39$ & $3.76$ & $1.4\times10^{-15}$ & $0.308$\,bp & $24.6$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Leverage error tradeoff ($E_+$).} Randomizing the clock of each path removes the correlation ceiling and accelerates step~2, but introduces finite-step dispersion $\mathrm{Std}(\tau_n^j-t_n)=\sqrt{ht_n}$ across paths. Table~\ref{tab:eplus} measures the resulting effect on the mean relative leverage error $E_+$ of~\cite[Section~8.1]{Portier2026} (literal algorithms without Sobol sampling, log-normal first step, or time extrapolation; $2$ seeds; $101$ strikes; scored against the exact precomputed reference profiles of~\cite{Portier2026}). On smooth cases such as FR1 and Rough7, the synchronized dates of Paper~1 achieve smaller $E_+$ at fixed $(N,M)$ (about $3.5$--$4$ times lower on FR1 and $1.7$ times lower on Rough7). On the high vol-of-vol Heston case (where Feller's condition fails), both literal algorithms share the same coarse-grid bias ($\approx19$--$20\,\%$) and the exponential-clock version reaches it roughly $3$ times faster. Consequently, for $|\rho|\le0.95$ the synchronized schemes of Paper~1 (especially the fast version) remain preferable in practice, while the exponential-clock scheme serves when $|\rho|$ approaches or reaches $1$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Mean relative leverage error $E_+$ against the precomputed references of~\cite{Portier2026} ($2$ seeds, $1$ thread, literal algorithms without extrapolation or quasi-random sampling).}\label{tab:eplus}
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Case & Grid & Method & Time (s) & $E_+$ (\%) & Max call error\\
+\midrule
+FR1 ($\rho=-0.5$) & $N=48,\ M=200$ & P1 \texttt{algorithm} & $13.35$ & $\mathbf{1.086}$ & $1.9\times10^{-15}$\\
+FR1 & $N=48,\ M=200$ & P2 \texttt{exp-clock} & $\mathbf{4.15}$ & $4.670$ & $1.8\times10^{-15}$\\
+FR1 & $N=48,\ M=400$ & P1 \texttt{algorithm} & $26.77$ & $\mathbf{1.165}$ & $1.9\times10^{-15}$\\
+FR1 & $N=48,\ M=400$ & P2 \texttt{exp-clock} & $\mathbf{7.83}$ & $4.135$ & $1.8\times10^{-15}$\\
+\addlinespace[2pt]
+Heston ($\rho=-0.8176$) & $N=40,\ M=200$ & P1 \texttt{algorithm} & $11.27$ & $20.158$ & $8.9\times10^{-16}$\\
+Heston & $N=40,\ M=200$ & P2 \texttt{exp-clock} & $\mathbf{3.80}$ & $\mathbf{19.178}$ & $7.8\times10^{-16}$\\
+Heston & $N=40,\ M=400$ & P1 \texttt{algorithm} & $21.31$ & $20.526$ & $7.8\times10^{-16}$\\
+Heston & $N=40,\ M=400$ & P2 \texttt{exp-clock} & $\mathbf{6.54}$ & $\mathbf{19.784}$ & $7.8\times10^{-16}$\\
+\addlinespace[2pt]
+Rough7 ($\rho=-0.7$) & $N=40,\ M=200$ & P1 \texttt{algorithm} & $11.43$ & $\mathbf{6.004}$ & $8.9\times10^{-16}$\\
+Rough7 & $N=40,\ M=200$ & P2 \texttt{exp-clock} & $\mathbf{4.55}$ & $10.389$ & $8.9\times10^{-16}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section*{Declarations}
+
+\paragraph{Data and code.} The EURO STOXX~50 implied volatilities of March~1, 2010 are distributed with the open-source library QuantLib (file \texttt{andreasenhugevolatilityinterpl.cpp}, BSD-style license included in the repository). The LaTeX source, verification scripts (\texttt{check\_exp\_clock.py}, \texttt{benchmark\_compare.py}, \texttt{synthetic\_compare.py}), and data copy are available at \url{https://github.com/AdrienPortier/exponential-clock-lsv-calibration}.
+
+\paragraph{Funding.} This work received no external funding.
+
+\paragraph{Use of AI tools.} Google Gemini assisted with proof drafting, verification script implementation, benchmarking, and manuscript formatting. The author is responsible for all mathematical claims, proofs, and numerical results.
+
+\begin{thebibliography}{9}\small
+
+\bibitem{Dufetelle2026}
+R.~Dufetelle,
+\emph{Weak existence and exact calibration of local stochastic volatility models},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.23594980}{doi:10.5281/zenodo.23594980}.
+
+\bibitem{Dufetelle2026c}
+R.~Dufetelle,
+\emph{Exact calibration of local stochastic volatility models: weak existence and strong solutions with an autonomous factor},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25661614}{doi:10.5281/zenodo.25661614}.
+
+\bibitem{Dufetelle2026d}
+R.~Dufetelle,
+\emph{Exact calibration of local stochastic volatility models with a CIR factor: weak and strong existence without the Feller condition},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25671893}{doi:10.5281/zenodo.25671893}.
+
+\bibitem{FrizReisinger2026}
+P.~K.~Friz and C.~Reisinger,
+\emph{A convergent Markov chain approximation for calibrated local-stochastic volatility models},
+preprint, Hexagon 2612.06809 (2026), \url{https://hexagonmath.org/abs/2612.06809v1}.
+
+\bibitem{Liu2026}
+Z.~Liu,
+\emph{Exact weak existence and equation-driven conditional-law rigidity for calibrated LSV McKean--Vlasov models},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25034737}{doi:10.5281/zenodo.25034737}.
+
+\bibitem{Portier2026}
+A.~Portier,
+\emph{Constructive existence of calibrated local-stochastic volatility models},
+preprint, Hexagon 2612.13526v1 (2026), \url{https://hexagonmath.org/2612.13526v1}, Zenodo \href{https://doi.org/10.5281/zenodo.25846192}{doi:10.5281/zenodo.25846192}, repository \url{https://github.com/AdrienPortier/constructive-existence-of-calibrated-local-stochastic-volatility-models}.
+
+\bibitem{Rubtsov2026a}
+B.~Rubtsov,
+\emph{Well-posedness of exactly calibrated local-stochastic volatility models},
+version~5, preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25548629}{doi:10.5281/zenodo.25548629}.
+
+\bibitem{Rubtsov2026b}
+B.~Rubtsov,
+\emph{Uniqueness for calibrated local-stochastic volatility models at arbitrary volatility ratios},
+preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25578160}{doi:10.5281/zenodo.25578160}.
+
+\end{thebibliography}
+
+\end{document}

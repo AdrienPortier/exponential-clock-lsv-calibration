@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this paper or code, please cite it as below."
+title: "Exact calibration of local-stochastic volatility models for every correlation rho in [-1, 1]"
+authors:
+  - family-names: Portier
+    given-names: Adrien
+    affiliation: "UCLouvain, Belgium"
+    email: "portier.adrien@outlook.com"
+type: software
+url: "https://github.com/AdrienPortier/exponential-clock-lsv-calibration"
+keywords:
+  - local-stochastic volatility
+  - exact calibration
+  - extreme correlation
+  - exponential clock
+  - Laplace increment
+  - implicit resolvent
+  - rough volatility
+  - McKean-Vlasov equation
+references:
+  - type: article
+    title: "Constructive existence of calibrated local-stochastic volatility models"
+    authors:
+      - family-names: Portier
+        given-names: Adrien
+    year: 2026
+    doi: "10.5281/zenodo.25846192"
+    url: "https://hexagonmath.org/2612.13526v1"
