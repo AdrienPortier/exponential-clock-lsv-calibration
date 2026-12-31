@@ -8,7 +8,8 @@ authors:
     email: "portier.adrien@outlook.com"
 type: software
 doi: "10.5281/zenodo.25849085"
-url: "https://github.com/AdrienPortier/exponential-clock-lsv-calibration"
+url: "https://hexagonmath.org/2612.13564v1"
+repository-code: "https://github.com/AdrienPortier/exponential-clock-lsv-calibration"
 keywords:
   - local-stochastic volatility
   - exact calibration
