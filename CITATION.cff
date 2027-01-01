@@ -1,30 +1,40 @@
 cff-version: 1.2.0
-message: "If you use this paper or code, please cite it as below."
-title: "Exact calibration of local-stochastic volatility models for every correlation rho in [-1, 1]"
+message: "If you use this work, please cite the preprint below."
+title: "Exact Calibration of Local-Stochastic Volatility Models for Every Correlation ρ ∈ [−1, 1]"
+type: software
 authors:
   - family-names: Portier
     given-names: Adrien
     affiliation: "UCLouvain, Belgium"
-    email: "portier.adrien@outlook.com"
-type: software
-doi: "10.5281/zenodo.25849085"
-url: "https://hexagonmath.org/2612.13564v1"
+    orcid: "https://orcid.org/0009-0008-5975-0419"
+date-released: "2026-12-31"
+license: Apache-2.0
 repository-code: "https://github.com/AdrienPortier/exponential-clock-lsv-calibration"
+url: "https://hexagonmath.org/2612.13564v1"
+doi: "10.5281/zenodo.25849085"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25849085"
+    description: "Zenodo record"
+  - type: url
+    value: "https://hexagonmath.org/2612.13564v1"
+    description: "Hexagon preprint 2612.13564v1"
 keywords:
-  - local-stochastic volatility
-  - exact calibration
-  - extreme correlation
-  - exponential clock
-  - Laplace increment
-  - implicit resolvent
+  - local stochastic volatility
+  - calibration
+  - mckean vlasov
+  - quantitative finance
   - rough volatility
-  - McKean-Vlasov equation
-references:
-  - type: article
-    title: "Constructive existence of calibrated local-stochastic volatility models"
-    authors:
-      - family-names: Portier
-        given-names: Adrien
-    year: 2026
-    doi: "10.5281/zenodo.25846192"
-    url: "https://hexagonmath.org/2612.13526v1"
+preferred-citation:
+  type: generic
+  title: "Exact Calibration of Local-Stochastic Volatility Models for Every Correlation ρ ∈ [−1, 1]"
+  authors:
+    - family-names: Portier
+      given-names: Adrien
+      affiliation: "UCLouvain, Belgium"
+      orcid: "https://orcid.org/0009-0008-5975-0419"
+  year: 2026
+  month: 12
+  doi: "10.5281/zenodo.25849085"
+  url: "https://hexagonmath.org/2612.13564v1"
+  notes: "Preprint, Hexagon 2612.13564v1"

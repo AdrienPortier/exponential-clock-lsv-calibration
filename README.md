@@ -5,8 +5,9 @@
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/exponential-clock-lsv.pdf)
 [![Hexagon](https://img.shields.io/badge/Hexagon-2612.13564v1-0d7a72.svg)](https://hexagonmath.org/2612.13564v1)
 [![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.25849085.svg)](https://doi.org/10.5281/zenodo.25849085)
-[![Paper 1 Hexagon](https://img.shields.io/badge/Paper_1-Hexagon_2612.13526v1-0d7a72.svg)](https://hexagonmath.org/2612.13526v1)
-[![Paper 1 Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.25846192.svg)](https://doi.org/10.5281/zenodo.25846192)
+[![ORCID](https://img.shields.io/badge/ORCID-0009--0008--5975--0419-A6CE39.svg)](https://orcid.org/0009-0008-5975-0419)
+[![Code license: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-blue.svg)](LICENSE)
+[![Paper license: CC BY 4.0](https://img.shields.io/badge/Paper_license-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
 The [manuscript](paper/exponential-clock-lsv.pdf) ([Hexagon `2612.13564v1`](https://hexagonmath.org/2612.13564v1), Zenodo DOI [`10.5281/zenodo.25849085`](https://doi.org/10.5281/zenodo.25849085)) removes the $|\rho| \le 0.98$ correlation barrier of [*Constructive Existence of Calibrated Local-Stochastic Volatility Models*](https://hexagonmath.org/2612.13526v1) (Hexagon `2612.13526v1`, Zenodo [`10.5281/zenodo.25846192`](https://doi.org/10.5281/zenodo.25846192)). Replacing the deterministic sampling times of each volatility path by independent exponential clocks of mean step $h$ turns every Brownian increment $\Delta B_n^j$ into a centered Laplace variable—the exact limiting distribution of the implicit resolvent. The quantile coupling reaches every $\rho \in [-1, 1]$ without any singular scaling factor and without calling normal quantiles. This repository contains the [LaTeX source](paper/exponential-clock-lsv.tex), the verification scripts, and the EURO STOXX 50 market data.
 
@@ -45,7 +46,7 @@ Uniqueness and leverage error bounds are unchanged by this paper.
 
 - **Tradeoff ($E_+$ leverage error):** Randomizing path clocks adds finite-step dispersion $\mathrm{Std}(\tau_n^j - t_n) = \sqrt{h t_n}$, so for $|\rho| \le 0.95$ the synchronized schemes of Paper 1 achieve smaller leverage error at fixed $(N, M)$ (e.g., `1.09–1.17%` vs `4.14–4.67%` on FR1 at $N=48$), while the exponential-clock algorithm removes the correlation cap and covers $|\rho| \in (0.98, 1]$.
 
-## Reproducing the results
+## Reproduce the results
 
 ```bash
 pip install -r code/requirements.txt
@@ -58,3 +59,24 @@ python code/benchmark_compare.py    # Table 4 (EURO STOXX 50 median-of-3 compari
 - `code/benchmark_compare.py` — apples-to-apples timing comparison against Paper 1's `algorithm` and `fast_version`.
 - `code/exact_calibration.py` — reference implementation from [Paper 1](https://github.com/AdrienPortier/constructive-existence-of-calibrated-local-stochastic-volatility-models).
 - `data/eurostoxx50_2010-03-01.csv` — EURO STOXX 50 quotes from QuantLib (`data/QUANTLIB-LICENSE.txt`).
+
+## Use of AI
+
+This paper was written with extensive help from Gemini (Google), an AI tool. It assisted with the proofs, the programs and the text. The author directed the work and is responsible for its content. The author has checked and understood some parts of the paper, but not all of them. The paper has not been peer reviewed, and corrections are welcome as issues in this repository.
+
+## Citation
+
+```bibtex
+@misc{portier2026exponentialclock,
+  title  = {Exact Calibration of Local-Stochastic Volatility Models for Every Correlation $\rho \in [-1, 1]$},
+  author = {Portier, Adrien},
+  year   = {2026},
+  note   = {Preprint, Hexagon 2612.13564v1},
+  doi    = {10.5281/zenodo.25849085},
+  url    = {https://hexagonmath.org/2612.13564v1}
+}
+```
+
+## License
+
+The paper is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and the code under the [Apache License 2.0](LICENSE). The market quotes come from QuantLib and keep [their own license](data/QUANTLIB-LICENSE.txt).
