@@ -7,18 +7,18 @@ authors:
     given-names: Adrien
     affiliation: "UCLouvain, Belgium"
     orcid: "https://orcid.org/0009-0008-5975-0419"
-date-released: "2026-12-31"
+date-released: "2027-01-01"
 license: Apache-2.0
 repository-code: "https://github.com/AdrienPortier/exponential-clock-lsv-calibration"
-url: "https://hexagonmath.org/2612.13564v1"
-doi: "10.5281/zenodo.25849085"
+url: "https://hexagonmath.org/2612.13564v2"
+doi: "10.5281/zenodo.25875735"
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.25849085"
+    value: "10.5281/zenodo.25875735"
     description: "Zenodo record"
   - type: url
-    value: "https://hexagonmath.org/2612.13564v1"
-    description: "Hexagon preprint 2612.13564v1"
+    value: "https://hexagonmath.org/2612.13564v2"
+    description: "Hexagon preprint 2612.13564v2"
 keywords:
   - local stochastic volatility
   - calibration
@@ -33,8 +33,8 @@ preferred-citation:
       given-names: Adrien
       affiliation: "UCLouvain, Belgium"
       orcid: "https://orcid.org/0009-0008-5975-0419"
-  year: 2026
-  month: 12
-  doi: "10.5281/zenodo.25849085"
-  url: "https://hexagonmath.org/2612.13564v1"
-  notes: "Preprint, Hexagon 2612.13564v1"
+  year: 2027
+  month: 1
+  doi: "10.5281/zenodo.25875735"
+  url: "https://hexagonmath.org/2612.13564v2"
+  notes: "Preprint, Hexagon 2612.13564v2"

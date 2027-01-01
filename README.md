@@ -3,13 +3,13 @@
 **Adrien Portier** · Master's student in Actuarial Science, UCLouvain, Belgium
 
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/exponential-clock-lsv.pdf)
-[![Hexagon](https://img.shields.io/badge/Hexagon-2612.13564v1-0d7a72.svg)](https://hexagonmath.org/2612.13564v1)
-[![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.25849085.svg)](https://doi.org/10.5281/zenodo.25849085)
+[![Hexagon](https://img.shields.io/badge/Hexagon-2612.13564v2-0d7a72.svg)](https://hexagonmath.org/2612.13564v2)
+[![Zenodo](https://zenodo.org/badge/DOI/10.5281/zenodo.25875735.svg)](https://doi.org/10.5281/zenodo.25875735)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0008--5975--0419-A6CE39.svg)](https://orcid.org/0009-0008-5975-0419)
 [![Code license: Apache-2.0](https://img.shields.io/badge/Code-Apache--2.0-blue.svg)](LICENSE)
 [![Paper license: CC BY 4.0](https://img.shields.io/badge/Paper_license-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-The [manuscript](paper/exponential-clock-lsv.pdf) ([Hexagon `2612.13564v1`](https://hexagonmath.org/2612.13564v1), Zenodo DOI [`10.5281/zenodo.25849085`](https://doi.org/10.5281/zenodo.25849085)) removes the $|\rho| \le 0.98$ correlation barrier of [*Constructive Existence of Calibrated Local-Stochastic Volatility Models*](https://hexagonmath.org/2612.13526v1) (Hexagon `2612.13526v1`, Zenodo [`10.5281/zenodo.25846192`](https://doi.org/10.5281/zenodo.25846192)). Replacing the deterministic sampling times of each volatility path by independent exponential clocks of mean step $h$ turns every Brownian increment $\Delta B_n^j$ into a centered Laplace variable—the exact limiting distribution of the implicit resolvent. The quantile coupling reaches every $\rho \in [-1, 1]$ without any singular scaling factor and without calling normal quantiles. This repository contains the [LaTeX source](paper/exponential-clock-lsv.tex), the verification scripts, and the EURO STOXX 50 market data.
+The [manuscript](paper/exponential-clock-lsv.pdf) ([Hexagon `2612.13564v2`](https://hexagonmath.org/2612.13564v2), Zenodo DOI [`10.5281/zenodo.25875735`](https://doi.org/10.5281/zenodo.25875735)) removes the $|\rho| \le 0.98$ correlation barrier of [*Constructive Existence of Calibrated Local-Stochastic Volatility Models*](https://hexagonmath.org/2612.13526v2) (Hexagon `2612.13526v2`, Zenodo [`10.5281/zenodo.25875453`](https://doi.org/10.5281/zenodo.25875453)). Replacing the deterministic sampling times of each volatility path by independent exponential clocks of mean step $h$ turns every Brownian increment $\Delta B_n^j$ into a centered Laplace variable—the exact limiting distribution of the implicit resolvent. The quantile coupling reaches every $\rho \in [-1, 1]$ without any singular scaling factor and without calling normal quantiles. This repository contains the [LaTeX source](paper/exponential-clock-lsv.tex), the verification scripts, and the EURO STOXX 50 market data.
 
 ## What is unlocked
 
@@ -70,10 +70,10 @@ This paper was written with extensive help from Gemini (Google), an AI tool. It 
 @misc{portier2026exponentialclock,
   title  = {Exact Calibration of Local-Stochastic Volatility Models for Every Correlation $\rho \in [-1, 1]$},
   author = {Portier, Adrien},
-  year   = {2026},
-  note   = {Preprint, Hexagon 2612.13564v1},
-  doi    = {10.5281/zenodo.25849085},
-  url    = {https://hexagonmath.org/2612.13564v1}
+  year   = {2027},
+  note   = {Preprint, Hexagon 2612.13564v2},
+  doi    = {10.5281/zenodo.25875735},
+  url    = {https://hexagonmath.org/2612.13564v2}
 }
 ```
 

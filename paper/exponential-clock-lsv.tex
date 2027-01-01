@@ -165,7 +165,7 @@ dS_t=\pm\,\sigma(t,S_t)\,S_t\sqrt{\frac{A_t}{V(t,S_t)}}\,dB_t,\qquad S_0=S(0).
 In particular, Theorem~\textup{\ref{thm:conv-all}} applies to Heston (with or without Feller's condition), SABR, multi-factor Bergomi, and rough Bergomi volatilities for every $\rho\in[-1,1]$.
 \end{corollary}
 
-The proof of Corollary~\ref{cor:rho-one} is immediate: for $\rho=\pm1$, the continuous local martingale $M_t\defeq S_t-S(0)\mp\int_0^t\sigma(u,S_u)S_u\sqrt{A_u/V(u,S_u)}\,dB_u$ has quadratic variation $\langle M\rangle_t=0$ by property~(ii), hence vanishes identically. For Heston, SABR, Bergomi, and rough Bergomi, the integrability $\EE[\int_0^TA_t\,dt]<+\infty$ and positivity $A_t>0$ a.e.\ hold as in~\cite[Corollary~1.3]{Portier2026}.
+The proof of Corollary~\ref{cor:rho-one} is immediate: for $\rho=\pm1$, the continuous local martingale $M_t\defeq S_t-S(0)\mp\int_0^t\sigma(u,S_u)S_u\sqrt{A_u/V(u,S_u)}\,dB_u$ has quadratic variation $\langle M\rangle_t=0$ by property~(ii), hence vanishes identically. For Heston, SABR, Bergomi, and rough Bergomi, the integrability $\EE[\int_0^TA_t\,dt]<+\infty$ and positivity $A_t>0$ a.e.\ hold as in~\cite[Corollary~1.3]{Portier2026}. The rough Heston model is not included, because, for a positive initial variance, its variance is equal to $0$ with a positive probability at every date $t>0$~\cite[Theorem~3]{BourdonJeannin2026}; see~\cite[Remark~1.1]{Portier2026}.
 
 Table~\ref{tab:unlocked} updates~\cite[Table~1]{Portier2026}, separating what was already proved in the literature, what Paper~1~\cite{Portier2026} established up to $|\rho|\le0.98$, and what the exponential-clock construction unlocks here.
 
@@ -573,6 +573,11 @@ Rough7 & $N=40,\ M=200$ & P2 \texttt{exp-clock} & $\mathbf{4.55}$ & $10.389$ & $
 
 \begin{thebibliography}{9}\small
 
+\bibitem{BourdonJeannin2026}
+A.~Bourdon and T.~Jeannin,
+\emph{Moments and boundary attainment in Volterra volatility models: Bergomi and rough Heston},
+preprint, arXiv:2606.07482v4 (2026).
+
 \bibitem{Dufetelle2026}
 R.~Dufetelle,
 \emph{Weak existence and exact calibration of local stochastic volatility models},
@@ -601,7 +606,7 @@ preprint, Zenodo (2026), \href{https://doi.org/10.5281/zenodo.25034737}{doi:10.5
 \bibitem{Portier2026}
 A.~Portier,
 \emph{Constructive existence of calibrated local-stochastic volatility models},
-preprint, Hexagon 2612.13526v1 (2026), \url{https://hexagonmath.org/2612.13526v1}, Zenodo \href{https://doi.org/10.5281/zenodo.25846192}{doi:10.5281/zenodo.25846192}, repository \url{https://github.com/AdrienPortier/constructive-existence-of-calibrated-local-stochastic-volatility-models}.
+version~2, preprint, Hexagon 2612.13526v2 (2027), \url{https://hexagonmath.org/2612.13526v2}, Zenodo \href{https://doi.org/10.5281/zenodo.25875453}{doi:10.5281/zenodo.25875453}, repository \url{https://github.com/AdrienPortier/constructive-existence-of-calibrated-local-stochastic-volatility-models}.
 
 \bibitem{Rubtsov2026a}
 B.~Rubtsov,
